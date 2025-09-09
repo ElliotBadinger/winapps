@@ -4,7 +4,26 @@ This guide addresses common issues when setting up WinApps on Ubuntu-based syste
 
 ## Common Issues and Solutions
 
-### Issue 1: Missing Icons in KDE Application Menu
+### Issue 1: Applications Not Appearing in KDE Application Menu
+
+**Problem**: Microsoft Office applications don't appear in the KDE Application Menu at all, or disappear after installation.
+
+**Cause**: Desktop files may have an invalid "WinApps" category that isn't prefixed with "X-" as required by the Desktop Entry Specification.
+
+**Solution**:
+```bash
+# Fix categories in desktop files
+sed -i 's/Categories=WinApps;/Categories=X-WinApps;/g' ~/.local/share/applications/*.desktop
+
+# Refresh desktop database
+update-desktop-database ~/.local/share/applications
+kbuildsycoca5 --noincremental
+
+# Restart KDE Plasma shell (optional)
+killall plasmashell; kstart5 plasmashell
+```
+
+### Issue 2: Missing Icons in KDE Application Menu
 
 **Problem**: Microsoft Office applications appear in the KDE Application Menu but without icons.
 
@@ -177,6 +196,9 @@ for app in excel-o365 word-o365 powerpoint-o365 outlook-o365 onenote-o365 publis
   if [[ -f ~/.local/share/applications/$app.desktop ]]; then
     # Fix icon paths
     sed -i "s|Icon=~/|Icon=$HOME/|g" ~/.local/share/applications/$app.desktop
+
+    # Fix categories (WinApps -> X-WinApps)
+    sed -i 's/Categories=WinApps;/Categories=X-WinApps;/g' ~/.local/share/applications/$app.desktop
 
     # Ensure proper StartupWMClass
     source ~/.local/share/winapps/apps/$app/info 2>/dev/null && \
