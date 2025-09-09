@@ -171,35 +171,58 @@ docker compose --file ~/.config/winapps/compose.yaml down
 docker compose --file ~/.config/winapps/compose.yaml up -d
 ```
 
-### Issue 8: Microsoft Access Not Available
+### Issue 8: Microsoft Office Apps Not Launching
 
-**Problem**: MS Access doesn't appear in WinApps or installation fails.
+**Problem**: MS Office apps (including Access) appear in menu but don't launch when clicked.
+
+**Cause**: Microsoft Office is not yet installed in the Windows VM. The default Windows container comes with basic Windows but Office must be installed separately.
 
 **Solution**:
-Manually create Access desktop file if it's not automatically configured:
 
-```bash
-# Copy Access app configuration
-cp -r /path/to/winapps/apps/access-o365 ~/.local/share/winapps/apps/
+1. **Access Windows desktop via web browser**:
+   ```bash
+   # Open this URL in your web browser
+   echo "Open in browser: http://127.0.0.1:8006/"
+   ```
 
-# Create desktop file manually
-cat > ~/.local/share/applications/access-o365.desktop << 'EOF'
-[Desktop Entry]
-Name=Access
-Exec=/home/$USER/.local/bin/winapps manual "C:\\Program Files\\Microsoft Office\\Office16\\MSACCESS.EXE" %F
-Terminal=false
-Type=Application
-Icon=/home/$USER/.local/share/winapps/apps/access-o365/icon.svg
-StartupWMClass=Microsoft Access
-Comment=Microsoft Access
-Categories=X-WinApps;Office
-MimeType=application/x-msaccess;
-EOF
+2. **Install Microsoft Office in Windows**:
+   - Download Office 365 from Microsoft's website within the Windows VM
+   - Or use any Office installer you have available
+   - Install the complete Office suite including Access
 
-# Refresh desktop database
-update-desktop-database ~/.local/share/applications
-kbuildsycoca5 --noincremental
-```
+3. **Verify installation paths** - After Office installation, Access should be available at one of these paths:
+   - `C:\Program Files\Microsoft Office\Office16\MSACCESS.EXE`
+   - `C:\Program Files\Microsoft Office\root\Office16\MSACCESS.EXE`
+   - `C:\Program Files (x86)\Microsoft Office\root\Office16\MSACCESS.EXE`
+
+4. **Create/Update desktop files** after Office installation:
+   ```bash
+   # Copy Access app configuration
+   cp -r /path/to/winapps/apps/access-o365 ~/.local/share/winapps/apps/
+
+   # Create desktop file with correct path after verifying Office installation
+   cat > ~/.local/share/applications/access-o365.desktop << 'EOF'
+   [Desktop Entry]
+   Name=Access
+   Exec=/home/$USER/.local/bin/winapps manual "C:\\Program Files\\Microsoft Office\\Office16\\MSACCESS.EXE" %F
+   Terminal=false
+   Type=Application
+   Icon=/home/$USER/.local/share/winapps/apps/access-o365/icon.svg
+   StartupWMClass=Microsoft Access
+   Comment=Microsoft Access
+   Categories=X-WinApps;Office
+   MimeType=application/x-msaccess;
+   EOF
+
+   # Refresh desktop database
+   update-desktop-database ~/.local/share/applications
+   kbuildsycoca5 --noincremental
+   ```
+
+5. **Alternative: Use Office Web Apps** (if you have Office 365 subscription):
+   - Install a web browser in Windows
+   - Access office.com for web-based Access
+   - This doesn't require local Office installation
 
 ## Complete Setup Script for Ubuntu/KDE
 
