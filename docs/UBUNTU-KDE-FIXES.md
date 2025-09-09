@@ -132,15 +132,73 @@ sudo apt install -y docker-compose-plugin
 
 ### Issue 6: Insufficient RAM for Windows VM
 
-**Problem**: Windows container fails to start with "RAM_SIZE too high" error.
+**Problem**: Windows container fails to start with "RAM_SIZE too high" error or keeps restarting.
 
 **Solution**:
-Reduce RAM allocation in `~/.config/winapps/compose.yaml`:
+Check available memory and reduce RAM allocation accordingly:
 
+```bash
+# Check available memory
+free -h
+
+# Edit compose.yaml to use appropriate RAM (example: 1GB for systems with limited RAM)
+sed -i 's/RAM_SIZE: ".*"/RAM_SIZE: "1024M"/' ~/.config/winapps/compose.yaml
+```
+
+For very limited RAM systems (8GB or less), use:
 ```yaml
 environment:
-  RAM_SIZE: "1536M"  # Reduce from default 2G
-  CPU_CORES: "2"     # Reduce from default 4
+  RAM_SIZE: "1024M"  # 1GB for Windows VM
+  CPU_CORES: "2"     # Reduce CPU cores
+```
+
+### Issue 7: Docker Not Starting After Reboot
+
+**Problem**: Windows VM doesn't start automatically after system reboot.
+
+**Solution**:
+Enable Docker service to start automatically and configure container to always restart:
+
+```bash
+# Enable Docker service to start at boot
+sudo systemctl enable docker
+
+# Edit compose.yaml to always restart container
+sed -i 's/restart: on-failure/restart: unless-stopped/' ~/.config/winapps/compose.yaml
+
+# Restart container with new settings
+docker compose --file ~/.config/winapps/compose.yaml down
+docker compose --file ~/.config/winapps/compose.yaml up -d
+```
+
+### Issue 8: Microsoft Access Not Available
+
+**Problem**: MS Access doesn't appear in WinApps or installation fails.
+
+**Solution**:
+Manually create Access desktop file if it's not automatically configured:
+
+```bash
+# Copy Access app configuration
+cp -r /path/to/winapps/apps/access-o365 ~/.local/share/winapps/apps/
+
+# Create desktop file manually
+cat > ~/.local/share/applications/access-o365.desktop << 'EOF'
+[Desktop Entry]
+Name=Access
+Exec=/home/$USER/.local/bin/winapps manual "C:\\Program Files\\Microsoft Office\\Office16\\MSACCESS.EXE" %F
+Terminal=false
+Type=Application
+Icon=/home/$USER/.local/share/winapps/apps/access-o365/icon.svg
+StartupWMClass=Microsoft Access
+Comment=Microsoft Access
+Categories=X-WinApps;Office
+MimeType=application/x-msaccess;
+EOF
+
+# Refresh desktop database
+update-desktop-database ~/.local/share/applications
+kbuildsycoca5 --noincremental
 ```
 
 ## Complete Setup Script for Ubuntu/KDE
@@ -154,8 +212,9 @@ For a clean installation with all fixes applied:
 sudo apt update
 sudo apt install -y curl dialog freerdp3-x11 git iproute2 libnotify-bin netcat-openbsd docker-compose-plugin
 
-# Step 2: Add user to docker group (requires logout/login)
+# Step 2: Add user to docker group and enable Docker service
 sudo usermod -a -G docker $USER
+sudo systemctl enable docker
 echo "Please log out and log back in, then run the script again"
 exit 0
 
@@ -167,9 +226,18 @@ cd winapps
 mkdir -p ~/.config/winapps
 cp compose.yaml ~/.config/winapps/
 
-# Edit compose.yaml for lower RAM
-sed -i 's/RAM_SIZE: "2G"/RAM_SIZE: "1536M"/' ~/.config/winapps/compose.yaml
+# Check available memory and set appropriate RAM
+AVAIL_MEM=$(free -m | awk '/^Mem:/{print $7}')
+if [ "$AVAIL_MEM" -lt 2500 ]; then
+  RAM_SIZE="1024M"
+else
+  RAM_SIZE="1536M"
+fi
+
+# Edit compose.yaml for appropriate RAM and auto-restart
+sed -i "s/RAM_SIZE: \".*\"/RAM_SIZE: \"$RAM_SIZE\"/" ~/.config/winapps/compose.yaml
 sed -i 's/CPU_CORES: "4"/CPU_CORES: "2"/' ~/.config/winapps/compose.yaml
+sed -i 's/restart: on-failure/restart: unless-stopped/' ~/.config/winapps/compose.yaml
 
 # Create configuration file
 cat > ~/.config/winapps/winapps.conf << 'EOF'
