@@ -286,6 +286,9 @@ Contributing to the list of supported applications is encouraged through submiss
 </table>
 
 ## Installation
+
+> **📘 Ubuntu/KDE Neon Users**: If you're using Ubuntu, KDE Neon, or other Ubuntu-based distributions with KDE Plasma, please see the [Ubuntu/KDE Troubleshooting Guide](docs/UBUNTU-KDE-FIXES.md) for common issues and solutions regarding icons, taskbar grouping, and file associations.
+
 ### Step 1: Configure a Windows VM
 Both `Docker` and `Podman` are recommended backends for running the Windows virtual machine, as they facilitate an automated Windows installation process. WinApps is also compatible with `libvirt`. While this method requires considerably more manual configuration, it also provides greater virtual machine customisation options. All three methods leverage the `KVM` hypervisor, ensuring excellent virtual machine performance. Ultimately, the choice of backend depends on your specific use case.
 
@@ -300,6 +303,8 @@ Install the required dependencies.
   - Debian/Ubuntu:
       ```bash
       sudo apt install -y curl dialog freerdp3-x11 git iproute2 libnotify-bin netcat-openbsd
+      # If using Docker backend, also install:
+      sudo apt install -y docker-compose-plugin
       ```
 
 > [!NOTE]
